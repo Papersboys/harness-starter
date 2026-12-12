@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export LC_ALL=C
+python3 -c 'import sys; sys.version_info >= (3, 11) or sys.exit("Python 3.11+ required")'
+test -f harness/checks/00-settings.py || { echo "Missing settings check" >&2; exit 1; }
+for check in harness/checks/*; do
+  [ -f "$check" ] || continue
+  printf 'Running %s\n' "$check"
+  "$check" || { result=$?; echo "Failed: $check" >&2; exit "$result"; }
+done
+echo 'All checks passed.'
