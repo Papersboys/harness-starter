@@ -12,6 +12,8 @@
   changes before editing. Preserve work owned by others, including staged edits.
 - For a new project, use the start-project skill. For checkout issues use
   repo-start. For a handoff use verify-changes.
+- For Python work, use python-conventions. For Java work, use java-conventions.
+  Apply both when a change spans both languages.
 
 ## Present the design before editing
 

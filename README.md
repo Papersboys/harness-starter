@@ -19,7 +19,7 @@ You can run everything from a terminal without an AI account.
 | [Git ignore rules](.gitignore) | Keep local tools, credentials and editor files out of normal staging. They do not restrict file access. |
 | [Project brief](PROJECT.md) | Records who the project serves, its first milestone and how to judge success. |
 | [Agent instructions](AGENTS.md) | Tell Codex and Claude Code to present a design before edits, preserve existing work and verify results. |
-| [Skills](.agents/skills/) | Reusable instructions for starting a project, inspecting a checkout or verifying changes. Each skill lives in a SKILL.md file. |
+| [Skills](.agents/skills/) | Reusable instructions for starting a project, inspecting a checkout, applying language conventions or verifying changes. Each skill lives in a SKILL.md file. |
 | [Agent launcher](harness/agent) | Starts optional coding assistants with narrower permissions. A sandbox limits what a command can access. MCP is the Model Context Protocol used to connect agents to external tools. |
 | [GitHub Pages](docs/) | Publishes the Markdown guides in this repository as a website. The [publishing guide](docs/maintaining.md) explains updates. |
 
@@ -211,6 +211,8 @@ imports it from CLAUDE.md. Edit skills only in `.agents/skills/`.
 | --- | --- | --- |
 | Start a project | `$start-project` | `/start-project` |
 | Inspect the checkout | `$repo-start` | `/repo-start` |
+| [Python conventions](.agents/skills/python-conventions/SKILL.md) | `$python-conventions` | `/python-conventions` |
+| [Java conventions](.agents/skills/java-conventions/SKILL.md) | `$java-conventions` | `/java-conventions` |
 | Review test coverage for a change | `$verify-changes` | `/verify-changes` |
 
 ## Limit what agents can read, change, and run

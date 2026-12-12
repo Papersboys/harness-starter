@@ -47,11 +47,18 @@ Try this prompt in a scoped editing session.
 Read the diff before running the changed code. In a trusted checkout add
 tests for missing files and empty files, then run `./harness/check`.
 
+## Apply language conventions
+
+For Python 3.11 and Ruff, use `$python-conventions` in Codex or
+`/python-conventions` in Claude Code. For Java 17 and Checkstyle, use
+`$java-conventions` or `/java-conventions`. Use both when comparing the two
+programs. A review can ask for findings without changing source files.
+
 ## Where to change the rules
 
 - `AGENTS.md` contains shared working instructions. Claude imports them
   through `CLAUDE.md`. Each change begins with a design and verification plan.
-- `.agents/skills/` contains the repo-start, start-project and verify-changes
+- `.agents/skills/` contains the language skills and the three project
   workflows. Claude uses the same directory through a symbolic link.
 - `.codex/config.toml` and `.claude/settings.json` contain tool-specific
   defaults. The optional launcher supplies additional session flags.
