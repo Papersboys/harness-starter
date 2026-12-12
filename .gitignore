@@ -6,3 +6,12 @@
 .local/
 __pycache__/
 .venv/
+
+# Keep new shared skills visible even with global agent ignores.
+!/.agents/
+/.agents/*
+!/.agents/skills/
+*.key
+*.p12
+*.pfx
+/.idea/

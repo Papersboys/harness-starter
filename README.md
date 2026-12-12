@@ -32,3 +32,18 @@ a shared directory link.
 Project settings live in .codex/config.toml and .claude/settings.json.
 Codex requests workspace-write sandboxing with on-request approvals when
 project settings are trusted. Claude Code uses its default permission mode.
+
+## First project
+
+1. Run `./harness/setup` once per clone to check the baseline and enable
+   repository-local hooks. Existing custom hooks are preserved.
+2. Describe your idea using `$start-project` in Codex or `/start-project` in
+   Claude Code. You can also fill out [PROJECT.md](PROJECT.md) directly.
+3. Add the first feature and test command. Follow [AGENTS.md](AGENTS.md)
+   for development, verification and delivery rules.
+
+The pre-commit hook checks staged whitespace and common private filenames
+in the Git index. It does not scan file contents. The pre-push hook runs
+`./harness/check` on the current working tree, which can differ from pushed
+commits. For CI, run that command on a clean checkout. To disable the hooks
+installed by setup, run `git config --local --unset core.hooksPath`.

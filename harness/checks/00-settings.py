@@ -3,7 +3,7 @@ import json
 import tomllib
 from pathlib import Path
 
-for name in ("AGENTS.md", "README.md"):
+for name in ("AGENTS.md", "README.md", "PROJECT.md"):
     if not Path(name).read_text().strip():
         raise SystemExit(f"Empty {name}")
 
