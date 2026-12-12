@@ -2,6 +2,10 @@
 
 ## Start
 
+- In a scoped session, stay within the active permissions. Skip commands
+  requiring unavailable tools or protected paths and report skipped checks.
+  Never expand access to complete the steps below.
+
 - Read PROJECT.md for the goal, constraints and acceptance criteria. An empty
   brief leaves those decisions open. Use the user's current request to guide work.
 - Run `./harness/start` for baseline checks. Inspect relevant code and existing

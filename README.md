@@ -53,6 +53,34 @@ Pre-commit checks style. The full harness also runs the examples at startup
 and before push. To start with no sample code, remove `examples/word-count/`
 and `harness/checks/30-examples` together.
 
+## Start a scoped agent session
+
+Run one of these optional commands from the repository root. They require
+the corresponding CLI and affect only sessions started by [harness/agent](harness/agent).
+
+| Command | Scope |
+| --- | --- |
+| `./harness/agent verify` | Exercise the Codex sandbox against temporary dummy files without starting a chat. |
+| `./harness/agent codex` | Run the probe first, then launch Codex for edits under `examples/word-count/`. |
+| `./harness/agent claude` | Launch Claude Code for review with Read, Glob and Grep built-ins and MCP tools disabled. |
+
+The [Codex permission profile](https://developers.openai.com/codex/permissions)
+requests read access to the checkout, with writes limited to the example
+directory. It denies access to .git, .local, .env files and secrets directories,
+disables sandbox networking and turns off approval escalation. The probe
+checks representative reads and writes. An unexpected result stops launch.
+
+The [Claude CLI options](https://code.claude.com/docs/en/cli-reference)
+limit tools. They do not confine reads to the example directory.
+Neither launcher isolates the agent process itself. Check active permissions,
+MCP servers, plugins and hooks before working with private data. Keep
+untrusted code in an isolated environment.
+
+In a scoped session, skip startup or verification steps that require broader
+access. Review the diff outside that session before running
+`./harness/check` in a trusted environment. See
+[access controls](#limit-what-agents-can-read-change-and-run) for details.
+
 ## How the pieces work together
 
 Each agent has its own tool settings. Both follow the same project rules
