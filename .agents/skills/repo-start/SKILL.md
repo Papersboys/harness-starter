@@ -3,10 +3,16 @@ name: repo-start
 description: Inspect a new checkout or diagnose startup failures before beginning work in this repository.
 ---
 
-Run `./harness/start` at the Git root. If Python is missing or too old,
-check `python3 --version` against README.md. If a check fails, reproduce it
-with the named script in harness/checks before proposing a fix.
+Read [the session rules](../../../AGENTS.md) for scope limits. From the Git
+root, inspect `git status --short --branch` and, when permitted, run
+`./harness/start`. Keep inspection read-only with respect to project files.
 
-Summarize the branch, pre-existing changes, and baseline result. For a
-first feature, identify which project checks already exist and where the
-first behavioral test belongs. Leave the checkout unchanged during inspection.
+- Missing command? Compare local versions with [first-run prerequisites](../../../docs/index.md).
+- Missing tools or hooks? Read [setup](../../../harness/setup) and
+  [install-style](../../../harness/install-style) before proposing changes.
+- Failed check? Match the last Running line to its [check script](../../../harness/checks/).
+  Reproduce just that check when permitted. See [troubleshooting](../../../docs/troubleshooting.md)
+  for checksum, staging and access problems.
+
+Report the branch, existing edits and baseline result. Identify the failing
+command or the check you could not run.

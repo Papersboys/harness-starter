@@ -1,29 +1,26 @@
 ---
 name: python-conventions
-description: Apply this repository's Python 3.11 conventions when writing or reviewing Python code, tests, or executable harness scripts, including Ruff lint and formatting fixes.
+description: Locate and apply the project's Python conventions for source, tests and executable scripts. Use for Python changes, reviews and Ruff diagnostics.
 ---
 
-Read AGENTS.md and present the design before edits. Resolve the following paths
-from the repository root. Check ruff.toml and .editorconfig for current rules.
+Follow [the design workflow](../../../AGENTS.md). Run commands from the Git root.
+Use the relevant sources below and name the file or rule behind each decision.
 
-- Keep the code compatible with Python 3.11. Use four spaces and target 100
-  columns. Use snake_case for functions and variables, PascalCase for classes
-  and UPPER_CASE for constants. Annotate inputs and return values on public
-  functions using built-in generics and union syntax where appropriate.
-- Follow examples/word-count/word_count.py for CLI work. Keep computation in
-  testable functions, handle UTF-8 input at the boundary and guard the entry
-  point so imports do not execute the CLI.
-- Keep imports sorted and remove unused names. For executable Python checks
-  without a .py extension, use the existing #!/usr/bin/env python3 shebang
-  so the harness recognizes them. Report failures with a nonzero exit code.
+| Question | Where to look |
+| --- | --- |
+| Which Python features and lint rules are targeted? | Read `target-version`, `line-length` and `lint.select` in [ruff.toml](../../../ruff.toml). Check the runtime guard in [harness/check](../../../harness/check) separately. |
+| What does the runner actually check? | Inspect file selection and Ruff arguments in [20-style](../../../harness/checks/20-style), especially for extensionless scripts. Read [.editorconfig](../../../.editorconfig) for editor defaults. |
+| Where is the pinned tool installed? | Inspect [install-style](../../../harness/install-style). Use the checkout's Ruff when available. |
+| How should the code be structured? | Inspect nearby modules first. For a CLI, compare the typed function and entry point in [word_count.py](../../../examples/word-count/word_count.py) with the inputs and expected outputs in [30-examples](../../../harness/checks/30-examples). |
 
-When permitted, run the pinned tools against the relevant paths. For example:
+To investigate a finding, substitute the affected path and reported rule code:
 
 ```sh
-.local/ruff/bin/ruff check examples/word-count/word_count.py
-.local/ruff/bin/ruff format --check examples/word-count/word_count.py
+.local/ruff/bin/ruff check --config ruff.toml --show-settings examples/word-count/word_count.py
+.local/ruff/bin/ruff rule F401
 ```
 
-For requested fixes, format only the affected files and review the diff.
-For behavior changes, add a focused test. The two word counters share cases
-in harness/checks/30-examples. Run ./harness/check and report skipped checks.
+If the local tool is unavailable, consult the [Ruff rule index](https://docs.astral.sh/ruff/rules/)
+or [configuration reference](https://docs.astral.sh/ruff/configuration/).
+Confirm the rule is enabled locally before treating it as a requirement.
+Run `./harness/checks/20-style` and the relevant behavior tests when permitted.
