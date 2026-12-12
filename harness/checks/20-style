@@ -70,6 +70,7 @@ staged = parser.parse_args().staged
 failed = False
 python_files = []
 java_files = []
+web_files = []
 with TemporaryDirectory() as tmp:
     for source, content in sources(staged):
         for message in issues(source, content):
@@ -79,6 +80,10 @@ with TemporaryDirectory() as tmp:
             group = python_files
         elif source.suffix == ".java":
             group = java_files
+        elif source.suffix in {".js", ".mjs", ".cjs", ".html"} and not source.is_relative_to(
+            "docs/_layouts"
+        ):
+            group = web_files
         else:
             continue
         target = source
@@ -86,7 +91,7 @@ with TemporaryDirectory() as tmp:
             target = Path(tmp) / source
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-        group.append(str(target))
+        group.append(str(source if group is web_files else target))
 
     commands = []
     if python_files:
@@ -101,6 +106,10 @@ with TemporaryDirectory() as tmp:
         commands.append(
             ["java", "-jar", ".local/checkstyle-10.21.4.jar", "-c", "checkstyle.xml", *java_files]
         )
+    if web_files:
+        if not Path("node_modules/eslint").is_dir():
+            raise SystemExit("Missing web tools. Run ./harness/install-style first.")
+        commands.append(["node", "harness/lint-web.mjs", tmp if staged else ".", *web_files])
     for command in commands:
         try:
             result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

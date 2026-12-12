@@ -6,13 +6,13 @@ order: 1
 # Run your first check
 
 This starter includes a word counter and a number summary in both Python
-and Java. The scripts that set up the tools and verify each change form
+and Java, plus an HTML and JavaScript number summary. The scripts that set up the tools and verify each change form
 the **harness**.
 
 ## 1. Check your terminal
 
 Use a POSIX shell with Git, Python 3.11 or later, a Java Development Kit
-(JDK) 17 or later, uv, curl and shasum. Run these commands before setup.
+(JDK) 17 or later, Node 26 with npm, uv, curl and shasum. Run these commands before setup.
 
 ```sh
 git --version
@@ -20,6 +20,8 @@ python3 --version
 java -version
 javac -version
 uv --version
+node --version
+npm --version
 command -v curl
 command -v shasum
 ```
@@ -69,7 +71,14 @@ in Claude Code.
 - `$java-conventions Explain how NumberSummary.java preserves the last empty field.`
 - `$verify-changes Locate the shared regression test and check what it asserts.`
 
-## 5. Start your own project
+## 5. Try the browser version
+
+Open `examples/number-summary/web/index.html` locally. Try the same numbers,
+then an empty field. Confirm that an error clears the results and Restore
+example returns the sum to 13. Run `npm test` from the repo root to exercise
+the page with the same input cases as Python and Java.
+
+## 6. Start your own project
 
 Run `./harness/start` at the beginning of a session and `./harness/check`
 after changes. Write the first user story and acceptance criteria in

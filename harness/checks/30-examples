@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare each Python and Java CLI against shared expectations."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -23,21 +24,8 @@ WORDS = [
     Case("你好，世界！\u00a0café", "2\n"),
 ]
 
-NUMBERS = [
-    Case("4, -2, 7, 4\n", "count=4 sum=13 min=-2 max=7\n"),
-    Case("0", "count=1 sum=0 min=0 max=0\n"),
-    Case("\t+005, -8 ", "count=2 sum=-3 min=-8 max=5\n"),
-    Case("-2147483648", "count=1 sum=-2147483648 min=-2147483648 max=-2147483648\n"),
-    Case("2147483647,1", "count=2 sum=2147483648 min=1 max=2147483647\n"),
-    Case("", stderr="expected at least one integer\n", status=2),
-    Case(" \t\n", stderr="expected at least one integer\n", status=2),
-    Case("1,\u00a02", stderr="invalid integer at field 2\n", status=2),
-    Case("1,,3", stderr="invalid integer at field 2\n", status=2),
-    Case("4,7,", stderr="invalid integer at field 3\n", status=2),
-    Case("4,oops,7", stderr="invalid integer at field 2\n", status=2),
-    Case("2147483648", stderr="invalid integer at field 1\n", status=2),
-    Case("-2147483649", stderr="invalid integer at field 1\n", status=2),
-]
+FIXTURES = Path("examples/number-summary/cases.json")
+NUMBERS = [Case(**case) for case in json.loads(FIXTURES.read_text(encoding="utf-8"))]
 
 
 def check_example(folder: str, java_class: str, cases: list[Case]) -> None:

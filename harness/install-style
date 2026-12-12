@@ -17,3 +17,4 @@ if [ ! -x .local/ruff/bin/ruff ] || [ "$(.local/ruff/bin/ruff --version)" != 'ru
   uv pip install --target .local/ruff 'ruff==0.11.12'
 fi
 .local/ruff/bin/ruff --version
+npm ci --ignore-scripts --no-audit --no-fund --engine-strict

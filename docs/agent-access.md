@@ -54,6 +54,11 @@ For Python 3.11 and Ruff, use `$python-conventions` in Codex or
 `$java-conventions` or `/java-conventions`. Use both when comparing the two
 programs. A review can ask for findings without changing source files.
 
+For the browser version, ask `$javascript-conventions` to trace how form
+values reach the page and `$html-conventions` to check labels, error focus
+and the content security policy. Claude Code uses `/javascript-conventions`
+and `/html-conventions`. The word-count launcher keeps the web demo read-only.
+
 ## Where to change the rules
 
 - `AGENTS.md` contains shared working instructions. Claude imports them

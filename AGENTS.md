@@ -13,7 +13,8 @@
 - For a new project, use the start-project skill. For checkout issues use
   repo-start. For a handoff use verify-changes.
 - For Python work, use python-conventions. For Java work, use java-conventions.
-  Apply both when a change spans both languages.
+  For JavaScript use javascript-conventions and for HTML use html-conventions.
+  Apply each relevant skill when a change spans languages.
 
 ## Present the design before editing
 

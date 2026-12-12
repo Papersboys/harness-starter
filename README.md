@@ -4,7 +4,8 @@
 
 A **harness** is the set of scripts that prepares a project and checks changes
 the same way every time. Try counting words or summarizing numbers in Python
-and Java. Each pair shares tests for the same behavior.
+and Java, or open the [browser demo](examples/number-summary/web/index.html)
+locally. The number summary shares test cases across all three languages.
 You can run everything from a terminal without an AI account.
 
 ## What's included
@@ -13,6 +14,9 @@ You can run everything from a terminal without an AI account.
 | --- | --- |
 | [Ruff](https://docs.astral.sh/ruff/) | A Python linter and formatter. The linter flags likely mistakes such as unused imports. The formatter makes spacing and layout consistent. The harness reports differences without editing files. |
 | [Checkstyle](https://checkstyle.org/) | A Java style checker. It reports rule violations such as wildcard imports or missing braces. Edit the code to resolve them. |
+| [ESLint](eslint.config.mjs) | Checks JavaScript for coding mistakes, dynamic code execution and unsafe HTML insertion patterns. |
+| [HTML-Validate](.htmlvalidate.json) | Checks standalone markup for issues such as duplicate IDs and missing form labels. |
+| [jsdom](harness/web.test.mjs) | Simulates the page in Node so tests can exercise the form without installing a browser. |
 | [EditorConfig](.editorconfig) | Gives compatible editors shared defaults for indentation, line endings and final newlines. |
 | [Git](https://git-scm.com/) | Records versions of files. The working tree is your checkout. The index holds the changes staged for the next commit. |
 | [Git hooks](.githooks/) | Local scripts that Git runs before committing or pushing. A failed hook stops that operation. |
@@ -30,6 +34,7 @@ links. A symbolic link lets both agents share one skills directory.
 
 | Prerequisite | Why you need it |
 | --- | --- |
+| Node.js 24.15+ on the 24.x line or Node.js 26+ with npm | Installs pinned development tools and runs web tests. See [package.json](package.json) for all supported versions. |
 | Git | Clones the repo, finds changed files and runs hooks |
 | Python 3.11+ as `python3` | Runs the checks and Python example |
 | Java Development Kit (JDK) 17+ | `javac` compiles the Java example and `java` runs it and Checkstyle |
@@ -94,6 +99,17 @@ Both print `count=4 sum=13 min=-2 max=7`. Try `4,oops,7` instead.
 Both leave standard output empty, print `invalid integer at field 2` to
 standard error and exit with status 2.
 
+### Run the browser demo
+
+Open [index.html](examples/number-summary/web/index.html) from the local
+checkout in a browser. It needs no web server or npm installation.
+On macOS, run `open examples/number-summary/web/index.html`.
+
+Press Calculate with `4, -2, 7, 4` to see a sum of 13. Try `4,7,` to see
+the error for field 3, then press Restore example. The form limits input to
+4,096 characters. [JavaScript](examples/number-summary/web/summary.js) updates
+text nodes, and [CSS](examples/number-summary/web/style.css) controls layout.
+
 ### Use skills to review the examples
 
 Send these prompts in Codex. In Claude Code, replace each leading dollar
@@ -101,6 +117,8 @@ sign with a slash. The prompts work without editing files.
 
 - `$python-conventions Review number_summary.py. Trace the input validation to the shared tests and check which Ruff rules apply.`
 - `$java-conventions Review NumberSummary.java. Explain why split uses -1 and find the test that would fail without it.`
+- `$javascript-conventions Trace how invalid numbers are rejected and rendered without inserting HTML.`
+- `$html-conventions Check the labels, keyboard focus and resource policy of the number summary form.`
 - `$verify-changes Compare both number summaries against the shared cases. Identify any untested inputs.`
 
 For an editing exercise in a writable checkout, ask both language skills to
@@ -119,7 +137,8 @@ as one word. Undo that edit and run `./harness/check` to verify the fix.
 
 Pre-commit checks style. The full harness also runs the examples at startup
 and before push. To start with no sample code, remove both sample directories under `examples/`
-and `harness/checks/30-examples` together.
+and both `harness/checks/30-examples` and `harness/checks/35-web`. Also
+remove the sample-specific `harness/web.test.mjs` and update the npm test script.
 
 ## Start a scoped agent session
 
@@ -170,6 +189,8 @@ flowchart TD
     H -->|staged files| T["20-style"]
     F -->|tracked and unignored files| T
     F --> E["30-examples<br/>Python and Java CLI tests"]
+    T --> L["ESLint · HTML-Validate · DOM rules"]
+    F --> D["35-web · Browser behavior tests"]
     F --> V["Settings, skills, private filenames<br/>and Git whitespace checks"]
     T --> B["Python · Ruff<br/>ruff.toml"]
     T --> J["Java · Checkstyle<br/>checkstyle.xml"]
@@ -188,14 +209,15 @@ checkout, which can differ from the commits being pushed.
 | Entry point | Responsibility |
 | --- | --- |
 | [setup](harness/setup) | Installs tools, runs startup checks and configures hooks if no custom hooks are active |
-| [install-style](harness/install-style) | Downloads the pinned tools into the ignored `.local/` directory on first use |
+| [install-style](harness/install-style) | Installs Ruff and Checkstyle in `.local/` and runs npm ci to rebuild `node_modules/` from the lockfile |
 | [start](harness/start) | Prints the checkout path, branch and local changes, then calls the check runner |
 | [check](harness/check) | Runs files under `harness/checks/` in name order and stops at the first failure |
 | [00-settings.py](harness/checks/00-settings.py) | Parses the agent settings and checks required files, skill names, descriptions and the shared link |
 | [05-private-files](harness/checks/05-private-files) | Looks for common private filenames in the Git index |
 | [10-git](harness/checks/10-git) | Asks Git to check both staged and unstaged differences for whitespace errors |
-| [20-style](harness/checks/20-style) | Checks text and configuration syntax, runs Ruff for Python and Checkstyle for Java |
+| [20-style](harness/checks/20-style) | Checks text and configuration syntax, runs Ruff, Checkstyle and web validation |
 | [30-examples](harness/checks/30-examples) | Compiles Java and checks each Python and Java pair against shared cases |
+| [35-web](harness/checks/35-web) | Runs the shared number cases and browser interaction tests with Node and jsdom |
 
 The numbers specify execution order. The checks run offline after setup.
 See [the walkthrough](docs/checks.md) for failure examples and fixes.
@@ -225,6 +247,22 @@ Fix Java findings in your editor. The hooks never rewrite source files.
 Style checks also verify text whitespace, shell syntax, JSON and TOML.
 Add application tests alongside the example checks.
 
+## JavaScript and HTML guardrails
+
+After upgrading an existing checkout, rerun `./harness/setup`. It uses
+`npm ci --ignore-scripts` to install [locked dependencies](package-lock.json)
+without running package lifecycle scripts. The regular checks then work offline.
+
+- `./harness/checks/20-style` checks JavaScript and standalone HTML. The
+  [web checker](harness/lint-web.mjs) rejects inline event handlers and inline
+  scripts and checks the demo's Content Security Policy (CSP), which tells
+  the browser which resources it can load. Jekyll layouts are excluded.
+- `./harness/checks/20-style --staged` checks the source staged for commit.
+  These rules catch specific patterns. Review untrusted code before running it.
+- `npm test` checks the [shared inputs](examples/number-summary/cases.json),
+  error messages, input limit and reset behavior. Open the page in a real
+  browser to verify layout and CSP enforcement.
+
 ## Add your first project check
 
 Create an executable file such as `harness/checks/40-test` with a shebang
@@ -245,6 +283,8 @@ imports it from CLAUDE.md. Edit skills only in `.agents/skills/`.
 | Inspect the checkout | `$repo-start` | `/repo-start` |
 | [Python conventions](.agents/skills/python-conventions/SKILL.md) | `$python-conventions` | `/python-conventions` |
 | [Java conventions](.agents/skills/java-conventions/SKILL.md) | `$java-conventions` | `/java-conventions` |
+| [JavaScript conventions](.agents/skills/javascript-conventions/SKILL.md) | `$javascript-conventions` | `/javascript-conventions` |
+| [HTML conventions](.agents/skills/html-conventions/SKILL.md) | `$html-conventions` | `/html-conventions` |
 | Review test coverage for a change | `$verify-changes` | `/verify-changes` |
 
 ## Limit what agents can read, change, and run

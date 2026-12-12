@@ -15,3 +15,5 @@ __pycache__/
 *.p12
 *.pfx
 /.idea/
+
+node_modules/
