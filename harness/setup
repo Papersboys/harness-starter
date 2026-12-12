@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+./harness/install-style
 ./harness/start
 existing=$(git config --get core.hooksPath || true)
 if [ "$existing" = .githooks ]; then
