@@ -28,6 +28,39 @@ send a prompt like this in Codex (use `/start-project` in Claude Code).
 Or fill out [PROJECT.md](PROJECT.md) yourself. See [AGENTS.md](AGENTS.md)
 for development, verification and delivery rules.
 
+## How the pieces work together
+
+Each agent has its own tool settings. Both follow the same project rules
+and use the same skills. The Git hooks also check changes made by hand.
+
+```mermaid
+flowchart TD
+    C[".codex/config.toml"] -->|configures| X["Codex"]
+    A[".claude/settings.json"] -->|configures| Y["Claude Code"]
+    R["AGENTS.md · PROJECT.md<br/>.agents/skills/"] -.->|guides| X
+    R -.->|shared rules and skills| Y
+    X --> W["Working tree"]
+    Y --> W
+    W -->|git commit| H["Pre-commit<br/>Staged changes"]
+    W -->|git push| P["Pre-push"]
+    S["./harness/start"] --> F["./harness/check<br/>Full working tree"]
+    P --> F
+    H --> I["Private filenames<br/>and staged whitespace"]
+    H -->|staged files| T["20-style"]
+    F -->|tracked and unignored files| T
+    F --> V["Settings, skills, private filenames<br/>and Git whitespace checks"]
+    T --> B["Python · Ruff<br/>ruff.toml"]
+    T --> J["Java · Checkstyle<br/>checkstyle.xml"]
+    classDef agent fill:#e0edff,stroke:#3874b5,color:#12355a
+    classDef checks fill:#daf5e9,stroke:#278262,color:#103d30
+    class X,Y agent
+    class H,F,T checks
+```
+
+A failed check stops the corresponding Git operation. Fix the issue and
+retry. For a commit, stage the fix first. Pre-push checks the current
+checkout, which can differ from the commits being pushed.
+
 ## Verify changes
 
 Run `./harness/check` after edits. It checks settings, skill metadata, the
