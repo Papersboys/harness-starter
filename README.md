@@ -131,20 +131,78 @@ imports it from CLAUDE.md. Edit skills only in `.agents/skills/`.
 | Inspect the checkout | `$repo-start` | `/repo-start` |
 | Review test coverage for a change | `$verify-changes` | `/verify-changes` |
 
-## Control agent tools
+## Limit what agents can read, change, and run
 
-Edit the project settings and start a new trusted session to apply changes.
+**For an examples-only task, give the agent a disposable copy containing
+only the examples it needs.** Keep credentials, production data and unrelated
+projects out of that environment. A separate folder alone gives no protection
+if the process can still read the rest of your machine.
 
-- [Codex](.codex/config.toml) disables built-in web search, apps, image
-  generation and sandbox network access. Uncomment `shell_tool = false`
-  to disable the shell tool. Use `enabled_tools` for an individual MCP server.
-- [Claude Code](.claude/settings.json) requests approval for Bash and denies
-  WebFetch and WebSearch. Edit `permissions.ask` and `permissions.deny`
-  to change these decisions.
+Use [AGENTS.md](AGENTS.md) to describe the intended scope, for example
+“Edit only `examples/word-count/`. Leave the harness and settings unchanged.”
+Enforce that scope with filesystem permissions or a sandbox. Git ignores and
+hooks cannot prevent an agent from reading or changing files.
 
-These are project defaults. Review active permissions and connected MCP
-servers separately. Blocking a built-in web tool still leaves other possible
-network paths, including shell commands and external integrations.
+### Codex
+
+The [project config](.codex/config.toml) requests workspace writes with
+on-request approvals. It disables sandbox network access, built-in web
+search, apps and image generation. **Ordinary workspace files can still be
+edited**, including the example code and harness.
+
+For a review where the agent should make no local changes, start a new
+CLI session from the repository root.
+
+```sh
+codex --sandbox read-only --ask-for-approval never
+```
+
+This prevents sandboxed writes and approval escalation. Commands can still
+read accessible files. To disable the shell tool, uncomment `shell_tool = false`
+in the project config. For each MCP server you keep, set `enabled_tools`
+to the specific tool names you need. The config includes a commented example.
+Check the active mode with `/permissions`.
+See [Codex sandbox and approval settings](https://developers.openai.com/codex/agent-approvals-security/).
+
+### Claude Code
+
+The [project settings](.claude/settings.json) ask before Bash commands and
+deny WebFetch and WebSearch. They currently have no path-specific deny rules.
+To protect a root-level `.env` and `secrets/` and keep the harness readable
+but protected from file edits, use this optional `permissions.deny` list.
+Keep the existing `ask` and `defaultMode` fields.
+
+```json
+{
+  "deny": [
+    "WebFetch", "WebSearch",
+    "Read(./.env)", "Edit(./.env)",
+    "Read(./secrets/**)", "Edit(./secrets/**)",
+    "Edit(./harness/**)", "Edit(./.githooks/**)"
+  ]
+}
+```
+
+These rules cover built-in file tools. Shell programs can still access
+files the operating system permits. Review `/permissions` before approving
+commands. See [Claude Code permission rules](https://code.claude.com/docs/en/permissions).
+
+### Verify the boundary
+
+1. Start a fresh session in a disposable checkout. Check the effective
+   permissions and disable unnecessary MCP servers, plugins and credentials.
+   External tools can act independently of the local filesystem sandbox.
+2. Use harmless fixtures. For Codex read-only mode, try creating a scratch
+   file. For the Claude rules above, try reading a dummy `secrets/probe.txt`
+   and editing a dummy `harness/probe.txt` with the built-in file tools.
+3. Confirm the tool reports a denial and inspect the files yourself. A
+   voluntary refusal proves nothing about enforcement. If access succeeds,
+   stop and correct the permissions before adding sensitive material.
+
+For stricter isolation, run the agent in a container or separate account
+with only the approved paths writable. Keep enforcement settings outside
+the agent's write access. Review the diff before running modified scripts
+or Git hooks on your host.
 
 ## Git hooks
 
