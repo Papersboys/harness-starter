@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} · Harness starter</title>
+  <link rel="stylesheet" href="{{ '/style.css' | relative_url }}">
+</head>
+<body>
+  <header>
+    <a class="brand" href="{{ '/' | relative_url }}">Harness starter</a>
+    <a href="https://github.com/Papersboys/harness-starter">View on GitHub ↗</a>
+  </header>
+  <div class="grid">
+    <nav aria-label="Guides">
+      {% assign guides = site.pages | where: 'layout', 'default' | sort: 'order' %}
+      {% for guide in guides %}
+      <a href="{{ guide.url | relative_url }}"{% if page.url == guide.url %} aria-current="page"{% endif %}>{{ guide.title | escape }}</a>
+      {% endfor %}
+    </nav>
+    <main>{{ content }}</main>
+  </div>
+</body>
+</html>

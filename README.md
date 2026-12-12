@@ -1,11 +1,47 @@
 # Harness starter
 
-A starter repository with a shared workflow for Codex and Claude Code.
-Requires Git, a POSIX shell, Python 3.11+ as `python3`, and symlink support.
-Install a JDK 17+ (including javac), uv, curl and shasum before setup. First setup downloads
-Ruff and Checkstyle into the ignored .local/ directory. Checks then run offline.
+[Documentation](https://papersboys.github.io/harness-starter/) · [First run](docs/index.md) · [Quality checks](docs/checks.md) · [Agent access](docs/agent-access.md) · [Troubleshooting](docs/troubleshooting.md)
+
+A **harness** is the set of scripts that prepares a project and checks changes
+the same way every time. Here, a Python program and a Java program count words.
+The harness checks their style and runs the same five tests against each.
+You can run everything from a terminal without an AI account.
+
+## What's included
+
+| Component | What it does here |
+| --- | --- |
+| [Ruff](https://docs.astral.sh/ruff/) | A Python linter and formatter. The linter flags likely mistakes such as unused imports. The formatter makes spacing and layout consistent. The harness reports differences without editing files. |
+| [Checkstyle](https://checkstyle.org/) | A Java style checker. It reports rule violations such as wildcard imports or missing braces. Edit the code to resolve them. |
+| [EditorConfig](.editorconfig) | Gives compatible editors shared defaults for indentation, line endings and final newlines. |
+| [Git](https://git-scm.com/) | Records versions of files. The working tree is your checkout. The index holds the changes staged for the next commit. |
+| [Git hooks](.githooks/) | Local scripts that Git runs before committing or pushing. A failed hook stops that operation. |
+| [Git ignore rules](.gitignore) | Keep local tools, credentials and editor files out of normal staging. They do not restrict file access. |
+| [Project brief](PROJECT.md) | Records who the project serves, its first milestone and how to judge success. |
+| [Agent instructions](AGENTS.md) | Tell Codex and Claude Code to present a design before edits, preserve existing work and verify results. |
+| [Skills](.agents/skills/) | Reusable instructions for starting a project, inspecting a checkout or verifying changes. Each skill lives in a SKILL.md file. |
+| [Agent launcher](harness/agent) | Starts optional coding assistants with narrower permissions. A sandbox limits what a command can access. MCP is the Model Context Protocol used to connect agents to external tools. |
+| [GitHub Pages](docs/) | Publishes the Markdown guides in this repository as a website. The [publishing guide](docs/maintaining.md) explains updates. |
 
 ## Quick start
+
+Use a POSIX shell such as sh or zsh on a filesystem that supports symbolic
+links. A symbolic link lets both agents share one skills directory.
+
+| Prerequisite | Why you need it |
+| --- | --- |
+| Git | Clones the repo, finds changed files and runs hooks |
+| Python 3.11+ as `python3` | Runs the checks and Python example |
+| Java Development Kit (JDK) 17+ | `javac` compiles the Java example and `java` runs it and Checkstyle |
+| [uv](https://docs.astral.sh/uv/) | Installs the pinned Ruff package locally without changing your project dependencies |
+| curl and shasum | Download Checkstyle and compare its SHA-256 checksum with the expected value |
+
+For a new checkout, run these commands. Skip them if you already have a clone.
+
+```sh
+git clone https://github.com/Papersboys/harness-starter.git
+cd harness-starter
+```
 
 From the repository root, run these commands in a terminal.
 
@@ -115,6 +151,23 @@ A failed check stops the corresponding Git operation. Fix the issue and
 retry. For a commit, stage the fix first. Pre-push checks the current
 checkout, which can differ from the commits being pushed.
 
+## How the harness runs
+
+| Entry point | Responsibility |
+| --- | --- |
+| [setup](harness/setup) | Installs tools, runs startup checks and configures hooks if no custom hooks are active |
+| [install-style](harness/install-style) | Downloads the pinned tools into the ignored `.local/` directory on first use |
+| [start](harness/start) | Prints the checkout path, branch and local changes, then calls the check runner |
+| [check](harness/check) | Runs files under `harness/checks/` in name order and stops at the first failure |
+| [00-settings.py](harness/checks/00-settings.py) | Parses the agent settings and checks required files, skill names, descriptions and the shared link |
+| [05-private-files](harness/checks/05-private-files) | Looks for common private filenames in the Git index |
+| [10-git](harness/checks/10-git) | Asks Git to check both staged and unstaged differences for whitespace errors |
+| [20-style](harness/checks/20-style) | Checks text and configuration syntax, runs Ruff for Python and Checkstyle for Java |
+| [30-examples](harness/checks/30-examples) | Compiles Java and compares both programs' output with five expected results |
+
+The numbers specify execution order. The checks run offline after setup.
+See [the walkthrough](docs/checks.md) for failure examples and fixes.
+
 ## Verify changes
 
 Run `./harness/check` after edits. It checks settings, skill metadata, the
@@ -149,7 +202,8 @@ the first failure. Keep helper files outside that directory.
 
 ## Agent setup
 
-Open the repository root in your agent. Codex reads AGENTS.md and Claude Code
+Codex and Claude Code are optional coding assistants that can inspect files,
+suggest edits and run tools. Open the repository root in your agent. Codex reads AGENTS.md and Claude Code
 imports it from CLAUDE.md. Edit skills only in `.agents/skills/`.
 `.claude/skills` is a symlink to that directory.
 

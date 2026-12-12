@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 68rem; padding: 0 5%; font: 1.05rem/1.65 system-ui, sans-serif; color: #203044; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid #ccd8de; }
+a { color: #08685e; text-underline-offset: .2em; }
+.brand { font-weight: 750; color: #132e41; text-decoration: none; }
+.grid { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 3rem; margin: 2.5rem 0 5rem; }
+nav { display: flex; flex-direction: column; gap: .25rem; }
+nav a { padding: .4rem .7rem; text-decoration: none; border-radius: .4rem; }
+nav a:hover, [aria-current] { background: #def4ed; }
+[aria-current] { font-weight: 700; }
+h1, h2 { line-height: 1.2; color: #132e41; letter-spacing: -.025em; }
+h1 { margin-top: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+h2 { margin: 2rem 0 .6rem; font-size: 1.45rem; }
+code { background: #edf3f6; border-radius: .25rem; padding: .1em .25em; font-size: .92em; overflow-wrap: anywhere; }
+pre { background: #132e41; color: #ddfff1; padding: 1rem; border-radius: .6rem; overflow-x: auto; }
+pre code { background: transparent; padding: 0; }
+@media (max-width: 46rem) {
+  .grid { display: block; margin-top: 1rem; }
+  nav { flex-flow: row wrap; margin-bottom: 1.5rem; }
+  nav, header { font-size: .93rem; }
+}

@@ -13,6 +13,22 @@
 - For a new project, use the start-project skill. For checkout issues use
   repo-start. For a handoff use verify-changes.
 
+## Present the design before editing
+
+Before changing code, tests or configuration, inspect the relevant implementation
+and share a short numbered list with the user. Include these points even for
+small changes.
+
+1. State the intended behavior and the existing design pattern you will follow.
+   Point to a local example when available. If no pattern fits, explain the
+   proposed approach and its tradeoffs.
+2. List the affected files or components and what will change in each.
+3. Name the checks that will demonstrate the change works.
+
+Follow established patterns. If the design needs to change, explain why and
+share the revised list before making the affected edits. Proceed after sharing
+the design unless the user requests review first or an action requires approval.
+
 ## Design and implementation
 
 - Describe the smallest observable outcome and how to verify it. Surface
