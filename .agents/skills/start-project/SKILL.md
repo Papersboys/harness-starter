@@ -14,7 +14,7 @@ For implementation, inspect [the current setup](../../../README.md) and run
 before selecting a stack. The [examples](../../../examples/) illustrate the
 workflow without prescribing the product architecture.
 
-Trace how [the runner](../../../harness/check) discovers checks. Use
+Trace how [the runner](../../../harness/check) registers and validates checks. Use
 [the example tests](../../../harness/checks/30-examples) and
 [the guide to adding checks](../../../docs/checks.md) to integrate the first
 user journey and a failure case. Update setup and usage in README.md.

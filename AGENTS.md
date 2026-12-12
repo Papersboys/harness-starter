@@ -52,7 +52,7 @@ the design unless the user requests review first or an action requires approval.
   first when practical. Include relevant errors and boundary cases.
 - Keep default checks repeatable and offline. Isolate live integrations and
   document their prerequisites. Add stack-specific test, lint and build commands
-  under harness/checks as the stack takes shape.
+  under harness/checks and register each reviewed script in harness/check.
 - Run `./harness/check` and review the diff. Record skipped checks and why.
   A passing harness alone establishes no application behavior.
 - Update README.md when setup, usage or verification changes. Update PROJECT.md

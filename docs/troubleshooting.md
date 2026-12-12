@@ -23,7 +23,24 @@ Move a suspect local JAR out of `.local/` before retrying
 Compare `git diff` with `git diff --cached`. The hook sees the staged version,
 which can predate your fix. Run `./harness/checks/20-style --staged`.
 If a filename is blocked, inspect `git ls-files` for private files.
-The filename check cannot detect secrets inside ordinary source files.
+Gitleaks checks contents separately. A finding names the index or working
+tree, file, line and rule. Remove the sensitive value from the affected
+version, stage the corrected file if needed, then rerun
+`./harness/checks/00-boundaries`. Avoid pasting the value into logs.
+If an actual credential was exposed, revoke or rotate it.
+
+## A check is missing or unregistered
+
+Compare the files in `harness/checks/` with `CHECKS` in `harness/check`.
+Inspect `git ls-files --stage harness/checks` for the indexed executable
+mode (100755). Review unknown files before registering them. Move helper
+scripts outside the checks directory.
+
+## A link fails validation
+
+Inspect the target with `readlink`. Use a relative path to an existing
+file inside the checkout. Stage the target along with the link. The index
+snapshot cannot see a target that exists only in the working tree.
 
 ## No hooks run
 

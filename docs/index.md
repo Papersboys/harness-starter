@@ -24,6 +24,7 @@ node --version
 npm --version
 command -v curl
 command -v shasum
+command -v tar
 ```
 
 The JDK includes the compiler, javac. The setup script uses
@@ -38,7 +39,7 @@ cd harness-starter
 ```
 
 If you already cloned the project, run only the last command from its root.
-First setup needs internet access to download the style tools. It checks
+First setup needs internet access to download the style tools and Gitleaks. It checks
 the checkout and enables local Git hooks unless you already have custom ones.
 
 Look for passing word-count and number-summary cases in both languages and

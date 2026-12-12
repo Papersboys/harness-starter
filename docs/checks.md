@@ -5,7 +5,7 @@ order: 2
 ---
 # Read a check failure
 
-The harness runs small programs in filename order. When a check exits with
+The harness runs the programs registered in the CHECKS list in harness/check. When a check exits with
 a nonzero status, the runner stops. Look at the last `Running` line to see
 which check to run again.
 
@@ -44,13 +44,21 @@ whether it returns the expected results. These steps catch different errors.
 2. Stage the intended files. Inspect `git diff --cached` to see the next commit.
 3. Run `./harness/checks/20-style --staged` to check the staged source.
    If you fixed a file after staging, stage the fix too.
-4. The pre-commit hook checks staged whitespace, private filenames and style.
+4. Run `./harness/check --pre-commit` to reproduce the hook, including
+   credential detection, link checks, private filenames, style and whitespace.
    The pre-push hook runs the full harness against the current checkout.
 
 ## Add a check
 
 Create `harness/checks/40-test` with a shell interpreter line, `set -eu`
 and your test command. Make it executable with
-`chmod +x harness/checks/40-test`. Run it directly, then run the full harness.
-Keep helper files outside the checks directory because the runner executes
-every regular file there.
+`chmod +x harness/checks/40-test`. Review the script and add its filename
+to `CHECKS` in `harness/check`. Stage both changes together. Keep helpers
+outside the checks directory. The runner stops if it finds an unregistered file.
+
+## Test the guardrails
+
+Run `python3 harness/test_guardrails.py` after setup. This separate test suite
+uses disposable Git repositories. It stages a synthetic token and changes
+the working copy to verify the hook still catches the staged version.
+It also exercises symlinks and missing, disabled or unexpected check files.

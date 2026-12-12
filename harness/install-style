@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p .local
+./harness/install-gitleaks
 jar=.local/checkstyle-10.21.4.jar
 digest=3c1d94d6ecc83e02dff587c9ba5b6b4ec4fec38c7a958eb587efec9b28e2f318
 if [ ! -f "$jar" ]; then

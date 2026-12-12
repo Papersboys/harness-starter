@@ -13,6 +13,9 @@ root. Inspect relevant untracked files and distinguish unrelated edits.
 - For Git failures, compare [pre-commit](../../../.githooks/pre-commit) and
   [pre-push](../../../.githooks/pre-push). Check which version of the files
   each script reads. See [troubleshooting](../../../docs/troubleshooting.md).
+- For credential, symlink and registration changes, inspect the
+  [boundary check](../../../harness/checks/00-boundaries) and run
+  `python3 harness/test_guardrails.py` in a trusted checkout.
 - For runner changes, exercise a failing check in a disposable copy and
   confirm the failure reaches the caller.
 

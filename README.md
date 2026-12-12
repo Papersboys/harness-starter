@@ -12,6 +12,7 @@ You can run everything from a terminal without an AI account.
 
 | Component | What it does here |
 | --- | --- |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Checks file contents for likely credentials. The harness reports the location and rule without printing the match. |
 | [Ruff](https://docs.astral.sh/ruff/) | A Python linter and formatter. The linter flags likely mistakes such as unused imports. The formatter makes spacing and layout consistent. The harness reports differences without editing files. |
 | [Checkstyle](https://checkstyle.org/) | A Java style checker. It reports rule violations such as wildcard imports or missing braces. Edit the code to resolve them. |
 | [ESLint](eslint.config.mjs) | Checks JavaScript for coding mistakes, dynamic code execution and unsafe HTML insertion patterns. |
@@ -39,7 +40,7 @@ links. A symbolic link lets both agents share one skills directory.
 | Python 3.11+ as `python3` | Runs the checks and Python example |
 | Java Development Kit (JDK) 17+ | `javac` compiles the Java example and `java` runs it and Checkstyle |
 | [uv](https://docs.astral.sh/uv/) | Installs the pinned Ruff package locally without changing your project dependencies |
-| curl and shasum | Download Checkstyle and compare its SHA-256 checksum with the expected value |
+| curl, shasum and tar | Download and verify Checkstyle and Gitleaks, then extract the scanner for macOS or Linux on x64 or ARM64 |
 
 For a new checkout, run these commands. Skip them if you already have a clone.
 
@@ -138,7 +139,8 @@ as one word. Undo that edit and run `./harness/check` to verify the fix.
 Pre-commit checks style. The full harness also runs the examples at startup
 and before push. To start with no sample code, remove both sample directories under `examples/`
 and both `harness/checks/30-examples` and `harness/checks/35-web`. Also
-remove the sample-specific `harness/web.test.mjs` and update the npm test script.
+remove those two entries from `CHECKS` in `harness/check`, remove the
+sample-specific `harness/web.test.mjs` and update the npm test script.
 
 ## Start a scoped agent session
 
@@ -185,6 +187,8 @@ flowchart TD
     W -->|git push| P["Pre-push"]
     S["./harness/start"] --> F["./harness/check<br/>Full working tree"]
     P --> F
+    H -->|index| G["00-boundaries · Gitleaks and links"]
+    F -->|index and working tree| G
     H --> I["Private filenames<br/>and staged whitespace"]
     H -->|staged files| T["20-style"]
     F -->|tracked and unignored files| T
@@ -209,9 +213,10 @@ checkout, which can differ from the commits being pushed.
 | Entry point | Responsibility |
 | --- | --- |
 | [setup](harness/setup) | Installs tools, runs startup checks and configures hooks if no custom hooks are active |
-| [install-style](harness/install-style) | Installs Ruff and Checkstyle in `.local/` and runs npm ci to rebuild `node_modules/` from the lockfile |
+| [install-style](harness/install-style) | Installs Gitleaks, Ruff and Checkstyle in `.local/` and runs npm ci to rebuild `node_modules/` from the lockfile |
 | [start](harness/start) | Prints the checkout path, branch and local changes, then calls the check runner |
-| [check](harness/check) | Runs files under `harness/checks/` in name order and stops at the first failure |
+| [check](harness/check) | Verifies registered checks, runs them in the declared order and stops on failure |
+| [00-boundaries](harness/checks/00-boundaries) | Validates symbolic links and scans isolated file snapshots for credentials |
 | [00-settings.py](harness/checks/00-settings.py) | Parses the agent settings and checks required files, skill names, descriptions and the shared link |
 | [05-private-files](harness/checks/05-private-files) | Looks for common private filenames in the Git index |
 | [10-git](harness/checks/10-git) | Asks Git to check both staged and unstaged differences for whitespace errors |
@@ -219,7 +224,7 @@ checkout, which can differ from the commits being pushed.
 | [30-examples](harness/checks/30-examples) | Compiles Java and checks each Python and Java pair against shared cases |
 | [35-web](harness/checks/35-web) | Runs the shared number cases and browser interaction tests with Node and jsdom |
 
-The numbers specify execution order. The checks run offline after setup.
+The `CHECKS` list in the runner sets execution order. The checks run offline after setup.
 See [the walkthrough](docs/checks.md) for failure examples and fixes.
 
 ## Verify changes
@@ -263,11 +268,36 @@ without running package lifecycle scripts. The regular checks then work offline.
   error messages, input limit and reset behavior. Open the page in a real
   browser to verify layout and CSP enforcement.
 
+## Repository guardrails
+
+Run `./harness/install-gitleaks` once if your checkout already has the other
+tools. Setup installs it automatically. The [installer](harness/install-gitleaks)
+checks the archive's SHA-256 digest before extraction.
+
+| Command | What it checks |
+| --- | --- |
+| `./harness/check --pre-commit` | Required check files, staged paths and executable bits, indexed credentials, links, private names, staged style and whitespace |
+| `./harness/checks/00-boundaries --staged` | Gitleaks and symbolic links in the full Git index, including unchanged files |
+| `./harness/checks/00-boundaries` | The index and a separate snapshot of tracked and non-ignored untracked files |
+| `python3 harness/test_guardrails.py` | Regression tests in disposable repositories with synthetic credentials and unsafe links |
+
+The runner rejects missing, non-executable, symlinked and unregistered check
+files before executing checks. A valid repository symlink uses a relative
+path and resolves to an existing file or directory inside its snapshot.
+Absolute, escaping, dangling and circular links fail the check.
+
+The scanner uses Gitleaks' default rules. Inline allow comments are disabled.
+Snapshots are temporary on-disk copies. Ignored untracked files, submodule
+contents and Git history are outside the scan. A clean scan can miss secrets.
+Local checks can be changed or bypassed. Review changes to the runner,
+checks and hooks before running them. See [troubleshooting](docs/troubleshooting.md).
+
 ## Add your first project check
 
 Create an executable file such as `harness/checks/40-test` with a shebang
-and your test command. Run `chmod +x harness/checks/40-test`. The runner
-executes files in filename order from the repository root and stops on
+and your test command. Run `chmod +x harness/checks/40-test`. Review the
+script and add `"40-test"` to `CHECKS` in [harness/check](harness/check).
+Stage the script and runner together. The runner executes from the repository root and stops on
 the first failure. Keep helper files outside that directory.
 
 ## Agent setup
@@ -362,8 +392,8 @@ or Git hooks on your host.
 
 ## Git hooks
 
-The pre-commit hook checks staged style, whitespace and common private filenames
-in the Git index. It does not scan file contents. The pre-push hook runs
+The pre-commit hook runs `./harness/check --pre-commit`, including the
+credential and link checks. The pre-push hook runs
 `./harness/check` on the current working tree, which can differ from pushed
 commits. For CI, run `./harness/install-style` then `./harness/check` on a clean checkout. To disable the hooks
 installed by setup, run `git config --local --unset core.hooksPath`.
