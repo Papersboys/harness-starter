@@ -1,8 +1,8 @@
 # Harness starter
 
-A blank Git repository with a shared workflow for Codex and Claude Code.
+A starter repository with a shared workflow for Codex and Claude Code.
 Requires Git, a POSIX shell, Python 3.11+ as `python3`, and symlink support.
-Install Java 17+, uv, curl and shasum before setup. First setup downloads
+Install a JDK 17+ (including javac), uv, curl and shasum before setup. First setup downloads
 Ruff and Checkstyle into the ignored .local/ directory. Checks then run offline.
 
 ## Quick start
@@ -22,11 +22,36 @@ application server to launch yet.
 Open this folder in Codex or Claude Code. To build your first feature,
 send a prompt like this in Codex (use `/start-project` in Claude Code).
 
-> $start-project Build a local CLI that counts words in a text file.
-> Include a test for an empty file and document how to run it.
+> $start-project Extend both word counters to accept an optional file path.
+> Test an empty file and a missing file. Document how to run both versions.
 
 Or fill out [PROJECT.md](PROJECT.md) yourself. See [AGENTS.md](AGENTS.md)
 for development, verification and delivery rules.
+
+## Try the examples
+
+Run the [Python](examples/word-count/word_count.py) and
+[Java](examples/word-count/WordCount.java) word counters from the repo root.
+Each reads UTF-8 text from standard input and prints the number of words
+separated by whitespace. Both commands below print `4`.
+
+```sh
+printf 'hello from the harness\n' | python3 examples/word-count/word_count.py
+printf 'hello from the harness\n' | java examples/word-count/WordCount.java
+```
+
+Run `./harness/checks/30-examples` to test both programs against the same
+five cases. The [test runner](harness/checks/30-examples) compiles Java in
+a temporary directory. It checks empty input, whitespace, a sentence,
+mixed separators and Unicode text.
+
+To see a test fail, temporarily change Python's `len(text.split())` to
+`len(text.split(" "))` and rerun the examples. The empty input now counts
+as one word. Undo that edit and run `./harness/check` to verify the fix.
+
+Pre-commit checks style. The full harness also runs the examples at startup
+and before push. To start with no sample code, remove `examples/word-count/`
+and `harness/checks/30-examples` together.
 
 ## How the pieces work together
 
@@ -48,6 +73,7 @@ flowchart TD
     H --> I["Private filenames<br/>and staged whitespace"]
     H -->|staged files| T["20-style"]
     F -->|tracked and unignored files| T
+    F --> E["30-examples<br/>Python and Java CLI tests"]
     F --> V["Settings, skills, private filenames<br/>and Git whitespace checks"]
     T --> B["Python · Ruff<br/>ruff.toml"]
     T --> J["Java · Checkstyle<br/>checkstyle.xml"]
@@ -84,12 +110,12 @@ Both languages use four spaces and a 100-column target.
 To format a Python file, run `.local/ruff/bin/ruff format path/to/file.py`.
 Fix Java findings in your editor. The hooks never rewrite source files.
 Style checks also verify text whitespace, shell syntax, JSON and TOML.
-Add compilation and behavioral tests when you add application code.
+Add application tests alongside the example checks.
 
 ## Add your first project check
 
-Create an executable file such as `harness/checks/30-test` with a shebang
-and your test command. Run `chmod +x harness/checks/30-test`. The runner
+Create an executable file such as `harness/checks/40-test` with a shebang
+and your test command. Run `chmod +x harness/checks/40-test`. The runner
 executes files in filename order from the repository root and stops on
 the first failure. Keep helper files outside that directory.
 

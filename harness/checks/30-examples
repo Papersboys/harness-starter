@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Run both example CLIs against the same input and expected output."""
+
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+EXAMPLE = Path("examples/word-count")
+CASES = [
+    ("", 0),
+    ("   \t\n", 0),
+    ("hello from the harness\n", 4),
+    ("  one\ttwo\nthree  ", 3),
+    ("你好，世界！\u00a0café", 2),
+]
+
+with TemporaryDirectory() as classes:
+    subprocess.run(
+        ["javac", "--release", "17", "-d", classes, EXAMPLE / "WordCount.java"], check=True
+    )
+    programs = {
+        "Python": [sys.executable, EXAMPLE / "word_count.py"],
+        "Java": ["java", "-cp", classes, "WordCount"],
+    }
+    for language, command in programs.items():
+        for text, expected in CASES:
+            result = subprocess.run(
+                command, input=text, encoding="utf-8", stdout=subprocess.PIPE, check=True
+            )
+            if result.stdout != f"{expected}\n":
+                raise SystemExit(
+                    f"{language} input {text!r}: expected {expected}, got {result.stdout!r}"
+                )
+        print(f"  {language}: {len(CASES)} word-count cases passed")
