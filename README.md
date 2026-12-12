@@ -3,8 +3,8 @@
 [Documentation](https://papersboys.github.io/harness-starter/) · [First run](docs/index.md) · [Quality checks](docs/checks.md) · [Agent access](docs/agent-access.md) · [Troubleshooting](docs/troubleshooting.md)
 
 A **harness** is the set of scripts that prepares a project and checks changes
-the same way every time. Here, a Python program and a Java program count words.
-The harness checks their style and runs the same five tests against each.
+the same way every time. Try counting words or summarizing numbers in Python
+and Java. Each pair shares tests for the same behavior.
 You can run everything from a terminal without an AI account.
 
 ## What's included
@@ -66,6 +66,8 @@ for development, verification and delivery rules.
 
 ## Try the examples
 
+### Count words
+
 Run the [Python](examples/word-count/word_count.py) and
 [Java](examples/word-count/WordCount.java) word counters from the repo root.
 Each reads UTF-8 text from standard input and prints the number of words
@@ -76,17 +78,47 @@ printf 'hello from the harness\n' | python3 examples/word-count/word_count.py
 printf 'hello from the harness\n' | java examples/word-count/WordCount.java
 ```
 
-Run `./harness/checks/30-examples` to test both programs against the same
-five cases. The [test runner](harness/checks/30-examples) compiles Java in
-a temporary directory. It checks empty input, whitespace, a sentence,
-mixed separators and Unicode text.
+### Summarize numbers
+
+The [Python](examples/number-summary/number_summary.py) and
+[Java](examples/number-summary/NumberSummary.java) examples accept a
+comma-separated list of signed 32-bit integers. Use one to ten ASCII digits
+per field, an optional sign and optional ASCII whitespace around each field.
+
+```sh
+printf '4, -2, 7, 4\n' | python3 examples/number-summary/number_summary.py
+printf '4, -2, 7, 4\n' | java examples/number-summary/NumberSummary.java
+```
+
+Both print `count=4 sum=13 min=-2 max=7`. Try `4,oops,7` instead.
+Both leave standard output empty, print `invalid integer at field 2` to
+standard error and exit with status 2.
+
+### Use skills to review the examples
+
+Send these prompts in Codex. In Claude Code, replace each leading dollar
+sign with a slash. The prompts work without editing files.
+
+- `$python-conventions Review number_summary.py. Trace the input validation to the shared tests and check which Ruff rules apply.`
+- `$java-conventions Review NumberSummary.java. Explain why split uses -1 and find the test that would fail without it.`
+- `$verify-changes Compare both number summaries against the shared cases. Identify any untested inputs.`
+
+For an editing exercise in a writable checkout, ask both language skills to
+add a range field (maximum minus minimum) and update the shared tests.
+The scoped Codex launcher only permits edits to the word counter.
+
+### Run the shared tests
+
+Run `./harness/checks/30-examples`. The [test runner](harness/checks/30-examples)
+compiles Java in a temporary directory and checks the output, errors and
+exit codes of both implementations against the same cases.
 
 To see a test fail, temporarily change Python's `len(text.split())` to
 `len(text.split(" "))` and rerun the examples. The empty input now counts
 as one word. Undo that edit and run `./harness/check` to verify the fix.
 
 Pre-commit checks style. The full harness also runs the examples at startup
-and before push. To start with no sample code, remove `examples/word-count/`
+and before push. To start with no sample code, remove both sample directories under `examples/`
 and `harness/checks/30-examples` together.
 
 ## Start a scoped agent session
@@ -163,7 +195,7 @@ checkout, which can differ from the commits being pushed.
 | [05-private-files](harness/checks/05-private-files) | Looks for common private filenames in the Git index |
 | [10-git](harness/checks/10-git) | Asks Git to check both staged and unstaged differences for whitespace errors |
 | [20-style](harness/checks/20-style) | Checks text and configuration syntax, runs Ruff for Python and Checkstyle for Java |
-| [30-examples](harness/checks/30-examples) | Compiles Java and compares both programs' output with five expected results |
+| [30-examples](harness/checks/30-examples) | Compiles Java and checks each Python and Java pair against shared cases |
 
 The numbers specify execution order. The checks run offline after setup.
 See [the walkthrough](docs/checks.md) for failure examples and fixes.

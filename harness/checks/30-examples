@@ -1,35 +1,69 @@
 #!/usr/bin/env python3
-"""Run both example CLIs against the same input and expected output."""
+"""Compare each Python and Java CLI against shared expectations."""
 
 import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import NamedTuple
 
-EXAMPLE = Path("examples/word-count")
-CASES = [
-    ("", 0),
-    ("   \t\n", 0),
-    ("hello from the harness\n", 4),
-    ("  one\ttwo\nthree  ", 3),
-    ("你好，世界！\u00a0café", 2),
+
+class Case(NamedTuple):
+    text: str
+    stdout: str = ""
+    stderr: str = ""
+    status: int = 0
+
+
+WORDS = [
+    Case("", "0\n"),
+    Case("   \t\n", "0\n"),
+    Case("hello from the harness\n", "4\n"),
+    Case("  one\ttwo\nthree  ", "3\n"),
+    Case("你好，世界！\u00a0café", "2\n"),
 ]
 
-with TemporaryDirectory() as classes:
-    subprocess.run(
-        ["javac", "--release", "17", "-d", classes, EXAMPLE / "WordCount.java"], check=True
-    )
-    programs = {
-        "Python": [sys.executable, EXAMPLE / "word_count.py"],
-        "Java": ["java", "-cp", classes, "WordCount"],
-    }
-    for language, command in programs.items():
-        for text, expected in CASES:
-            result = subprocess.run(
-                command, input=text, encoding="utf-8", stdout=subprocess.PIPE, check=True
-            )
-            if result.stdout != f"{expected}\n":
-                raise SystemExit(
-                    f"{language} input {text!r}: expected {expected}, got {result.stdout!r}"
+NUMBERS = [
+    Case("4, -2, 7, 4\n", "count=4 sum=13 min=-2 max=7\n"),
+    Case("0", "count=1 sum=0 min=0 max=0\n"),
+    Case("\t+005, -8 ", "count=2 sum=-3 min=-8 max=5\n"),
+    Case("-2147483648", "count=1 sum=-2147483648 min=-2147483648 max=-2147483648\n"),
+    Case("2147483647,1", "count=2 sum=2147483648 min=1 max=2147483647\n"),
+    Case("", stderr="expected at least one integer\n", status=2),
+    Case(" \t\n", stderr="expected at least one integer\n", status=2),
+    Case("1,\u00a02", stderr="invalid integer at field 2\n", status=2),
+    Case("1,,3", stderr="invalid integer at field 2\n", status=2),
+    Case("4,7,", stderr="invalid integer at field 3\n", status=2),
+    Case("4,oops,7", stderr="invalid integer at field 2\n", status=2),
+    Case("2147483648", stderr="invalid integer at field 1\n", status=2),
+    Case("-2147483649", stderr="invalid integer at field 1\n", status=2),
+]
+
+
+def check_example(folder: str, java_class: str, cases: list[Case]) -> None:
+    root = Path("examples") / folder
+    with TemporaryDirectory() as classes:
+        subprocess.run(
+            ["javac", "--release", "17", "-d", classes, root / f"{java_class}.java"], check=True
+        )
+        programs = {
+            "Python": [sys.executable, root / (folder.replace("-", "_") + ".py")],
+            "Java": ["java", "-cp", classes, java_class],
+        }
+        for language, command in programs.items():
+            for case in cases:
+                result = subprocess.run(
+                    command, input=case.text, encoding="utf-8", capture_output=True, timeout=10
                 )
-        print(f"  {language}: {len(CASES)} word-count cases passed")
+                actual = (result.stdout, result.stderr, result.returncode)
+                expected = (case.stdout, case.stderr, case.status)
+                if actual != expected:
+                    raise SystemExit(
+                        f"{language} {folder} input {case.text!r}: "
+                        f"expected (stdout, stderr, status) {expected!r}, got {actual!r}"
+                    )
+            print(f"  {language}: {len(cases)} {folder} cases passed")
+
+
+check_example("word-count", "WordCount", WORDS)
+check_example("number-summary", "NumberSummary", NUMBERS)
